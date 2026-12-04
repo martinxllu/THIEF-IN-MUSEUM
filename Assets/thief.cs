@@ -7,6 +7,10 @@ public class Thief : MonoBehaviour
 
     void Update()
     {
+        // Share the manager's state across the manager and player GameObjects.
+        if (GameManager.Instance == null || !GameManager.Instance.IsPlaying || Keyboard.current == null)
+            return;
+
         Vector3 direction = Vector3.zero;
         if (Keyboard.current.wKey.isPressed)
             direction.y += 1;
