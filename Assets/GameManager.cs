@@ -12,12 +12,12 @@ public class GameManager : MonoBehaviour
     public bool IsPlaying => state == GameState.Playing;
 
     [SerializeField] private GameObject player;
-    [SerializeField] private GameObject exhibit;
+    [SerializeField] private GameObject[] exhibits;
     [SerializeField] private GameObject exit;
     [SerializeField] private TMP_Text gameText;
     [SerializeField] private TMP_Text exhibitCounter;
     [SerializeField] private GameObject guardVision;
-    private bool hasExhibit = false;
+    private int collectedExhibits = 0;
 
     void Awake()
     {
@@ -34,7 +34,7 @@ public class GameManager : MonoBehaviour
     void Start()
     {
         gameText.text = "<b>MUSEUM HEIST</b>\nPress SPACE to start";
-        exhibitCounter.text = "Exhibit: 0/1";
+        UpdateExhibitCounter();
     }
 
     void OnDestroy()
@@ -54,7 +54,7 @@ public class GameManager : MonoBehaviour
             if (keyboard.spaceKey.wasPressedThisFrame)
             {
                 state = GameState.Playing;
-                gameText.text = "WASD: Move | E: Steal the yellow exhibit\nAvoid the guard's vision. Escape through the green exit.";
+                gameText.text = "WASD: Move | E: Steal both yellow exhibits\nWatch the moving guard, then escape through the green exit.";
             }
             return;
         }
@@ -81,26 +81,35 @@ public class GameManager : MonoBehaviour
             return;
         }
 
-        // Steal only while playing and close enough to the exhibit.
-        if (!hasExhibit && keyboard.eKey.wasPressedThisFrame)
+        // Each exhibit can only be collected once.
+        if (keyboard.eKey.wasPressedThisFrame)
         {
-            float distance = Vector3.Distance(player.transform.position, exhibit.transform.position);
-
-            if (distance <= 0.5f)
+            foreach (GameObject exhibit in exhibits)
             {
-                hasExhibit = true;
-                exhibit.SetActive(false);
-                exhibitCounter.text = "Exhibit: 1/1";
-                gameText.text = "Exhibit stolen! Get to the exit.";
+                if (exhibit.activeSelf && Vector3.Distance(player.transform.position, exhibit.transform.position) <= 0.5f)
+                {
+                    exhibit.SetActive(false);
+                    collectedExhibits++;
+                    UpdateExhibitCounter();
+                    gameText.text = collectedExhibits == exhibits.Length
+                        ? "Both exhibits stolen! Get to the green exit."
+                        : "One exhibit stolen! Find the other yellow exhibit.";
+                    break;
+                }
             }
         }
 
 
-        // Win only after stealing the exhibit and reaching the exit.
-        if (hasExhibit && Vector3.Distance(player.transform.position, exit.transform.position) <= 0.25f)
+        // The exit only opens after both exhibits have been stolen.
+        if (collectedExhibits == exhibits.Length && Vector3.Distance(player.transform.position, exit.transform.position) <= 0.25f)
         {
-            EndGame("You win! You escaped with the exhibit.");
+            EndGame("You win! You escaped with both exhibits.");
         }
+    }
+
+    private void UpdateExhibitCounter()
+    {
+        exhibitCounter.text = $"Exhibits: {collectedExhibits}/{exhibits.Length}";
     }
 
     private void EndGame(string message)
